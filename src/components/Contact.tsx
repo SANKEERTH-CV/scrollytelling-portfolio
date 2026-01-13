@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useFormspark } from "@formspark/use-formspark";
 import { useState } from "react";
 
-const FORMSPARK_FORM_ID = "gztDzxVmK"; // Replace with your actual Formspark ID
+const FORMSPARK_FORM_ID = "zgMztAu58"; // Replace with your actual Formspark ID
 
 export default function Contact() {
     const [submit, submitting] = useFormspark({
@@ -13,17 +13,40 @@ export default function Contact() {
 
     const [message, setMessage] = useState("");
     const [isSuccess, setIsSuccess] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        setError(null);
         // Gather form data
         const formData = new FormData(e.currentTarget);
         const data = Object.fromEntries(formData.entries());
 
-        await submit(data);
-        setIsSuccess(true);
-        setMessage("Thanks for reaching out! I'll get back to you shortly.");
-        // Optional: Reset form or keep success state
+        console.log("Submitting form data:", data);
+
+        try {
+            // Debugging: Direct fetch to inspect response
+            const response = await fetch(`https://submit-form.com/${FORMSPARK_FORM_ID}`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+                body: JSON.stringify(data),
+            });
+
+            if (!response.ok) {
+                const errorDetail = response.status === 500 ? "Check your Formspark ID" : response.statusText;
+                throw new Error(`Server error (${response.status}): ${errorDetail}`);
+            }
+
+            // const result = JSON.parse(resultText); // If needed
+            setIsSuccess(true);
+            setMessage("Thanks for reaching out! I'll get back to you shortly.");
+        } catch (err: any) {
+            console.error("Form submission error:", err);
+            setError(err.message || "Failed to submit. Please try again.");
+        }
     };
 
     return (
@@ -87,6 +110,11 @@ export default function Contact() {
                         </motion.div>
                     ) : (
                         <form onSubmit={handleSubmit} className="space-y-6">
+                            {error && (
+                                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-sm">
+                                    {error}
+                                </div>
+                            )}
                             <div className="space-y-2">
                                 <label htmlFor="name" className="text-sm font-medium text-gray-400 ml-1">Full Name</label>
                                 <input
